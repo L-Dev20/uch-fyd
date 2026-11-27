@@ -83,6 +83,23 @@ Todas las rutas públicas usan `/api/v1`: catálogo (`GET /catalogo/productos`),
 - `lib/postgres.js`: pool y transacciones PostgreSQL.
 - `docker-compose.yml`: PostgreSQL, pgAdmin, servicios y frontend; Identity usa MongoDB Atlas externo.
 
-## Error de autenticación PostgreSQL (`28P01`)
-
-El volumen de PostgreSQL conserva la contraseña del rol aunque cambie `POSTGRES_PASSWORD` en `.env`; Compose no la sincroniza automáticamente. Para actualizar el rol `uchfyd` sin borrar la base, recrea el contenedor con la configuración actual y ejecuta `ALTER ROLE` dentro del servicio `postgres`. Después valida con `npm run db:check`. No uses `docker compose down -v` para este caso: eso elimina el volumen de datos.
+## Endpoints
+Identidad — /api/v1/identidad
+POST /registro — registra una cuenta.
+POST /login — inicia sesión y devuelve el JWT.
+GET /usuario — devuelve el usuario de la sesión.
+GET /administracion/usuarios — lista cuentas. Solo admin.
+PATCH /administracion/usuarios/:id/activar — activa o desactiva una cuenta. Solo admin.
+PATCH /administracion/usuarios/:id/rol — cambia el rol. Solo admin.
+POST /administracion/categorias — crea una categoría. Solo admin.
+POST /administracion/productos — crea un producto. Solo admin.
+PATCH /administracion/productos/:id — edita un producto. Solo admin.
+GET /administracion/pedidos — lista pedidos para administración, con nombre del cliente. Solo admin.
+Catálogo — /api/v1/catalogo
+GET /productos — lista productos; acepta q, categoria y enStock=true como filtros.
+GET /productos/:id — obtiene un producto.
+GET /categorias — lista categorías.
+Pedidos — /api/v1/pedidos
+POST / — crea una compra; requiere JWT de cliente y encabezado Idempotency-Key.
+GET / — lista las compras del cliente autenticado.
+GET /:id — consulta un pedido propio por ID.
