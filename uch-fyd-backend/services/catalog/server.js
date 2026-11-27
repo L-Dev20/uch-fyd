@@ -5,7 +5,10 @@ const { query, mysqlTarget } = require("../../lib/mysql");
 const { logError, installProcessDiagnostics } = require("../../lib/diagnostics");
 const { createServiceServer, json, readJson, HttpError, requireInternal, listen } = require("../../lib/http");
 installProcessDiagnostics("catalog");
-const PORT = Number(process.env.CATALOG_PORT || 4102);
+const PORT = Number(process.env.PORT || process.env.CATALOG_PORT || 4102);
+if (process.env.NODE_ENV === "production" && (!process.env.INTERNAL_SERVICE_KEY || process.env.INTERNAL_SERVICE_KEY === "dev-only-change-this-internal-key")) {
+  throw new Error("En producción, configura INTERNAL_SERVICE_KEY con un valor secreto propio.");
+}
 const SEED_PRODUCTS = [["Auriculares inalámbricos","Tecnología","Bluetooth, sonido envolvente y estuche de carga.",45990,22],["Zapatillas urbanas","Deportes","Livianas y cómodas para todos los días.",68900,13],["Lámpara de mesa","Hogar","Luz cálida con diseño minimalista.",32750,8]];
 const SEED_CATEGORIES = [...new Set(SEED_PRODUCTS.map(product => product[1]))];
 function publicProduct(row) { return { id: String(row.id), name: row.name, category: row.category, description: row.description || "", price: Number(row.price), stock: Number(row.stock), imageUrl: row.imageUrl || "", active: Boolean(row.active) }; }

@@ -5,7 +5,18 @@ const { createServiceServer, json, readJson, HttpError, callInternal, listen } =
 const { hashPassword, checkPassword, signToken, authenticate, authorize, bearer } = require("../../lib/security");
 const { logError, installProcessDiagnostics } = require("../../lib/diagnostics");
 installProcessDiagnostics("identity-admin");
-const PORT = Number(process.env.IDENTITY_PORT || 4101);
+const PORT = Number(process.env.PORT || process.env.IDENTITY_PORT || 4101);
+if (process.env.NODE_ENV === "production") {
+  const missing = ["MONGODB_URL", "JWT_SECRET", "INTERNAL_SERVICE_KEY", "CATALOG_URL", "ORDERS_URL", "ADMIN_PASSWORD"]
+    .filter(name => !process.env[name]);
+  if (missing.length) throw new Error(`Falta configurar Identidad/Admin para producción: ${missing.join(", ")}.`);
+  if (process.env.INTERNAL_SERVICE_KEY === "dev-only-change-this-internal-key") {
+    throw new Error("En producción, configura INTERNAL_SERVICE_KEY con un valor secreto propio.");
+  }
+  if (process.env.ADMIN_PASSWORD === "change-this-local-admin-password") {
+    throw new Error("En producción, configura ADMIN_PASSWORD con una contraseña propia.");
+  }
+}
 const client = new MongoClient(process.env.MONGODB_URL || "mongodb://localhost:27017/?replicaSet=rs0", { serverSelectionTimeoutMS: 5000, maxPoolSize: 10 });
 let users;
 const CATALOG_URL = process.env.CATALOG_URL || "http://localhost:4102";

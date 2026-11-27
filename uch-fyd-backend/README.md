@@ -1,105 +1,83 @@
 # UCH-FyD backend
 
-Backend SOA para un marketplace. Respeta la restricción del TP: MongoDB Atlas para usuarios y PostgreSQL para productos, stock y pedidos.
+Backend SOA para UCH-FyD:
 
 ```text
-Web app → API Gateway → Identidad y Administración (MongoDB Atlas)
-                      → Catálogo (PostgreSQL)
-                      → Pedidos y Stock (PostgreSQL)
+Frontend → API Gateway → Identidad/Admin → MongoDB Atlas
+                       → Catálogo ────────┐
+                       → Pedidos ─────────┴→ MySQL (Aiven)
 ```
 
-Identidad y Administración forman un solo servicio conectado a MongoDB Atlas. Catálogo y Pedidos/Stock usan PostgreSQL; la confirmación bloquea filas con `SELECT FOR UPDATE` y actualiza stock y pedido dentro de una transacción ACID. pgAdmin administra PostgreSQL. El navegador se comunica únicamente con el Gateway.
+El Gateway enruta las solicitudes; cada servicio conserva su API y responsabilidad. Identidad/Admin gestiona cuentas y JWT en MongoDB. Catálogo gestiona productos y categorías; Pedidos valida compras, controla el stock mediante transacciones y aplica idempotencia. Catálogo y Pedidos comparten MySQL.
 
-## Iniciar con Docker
+## Desarrollo local
 
-Requisitos: Docker Desktop con Docker Compose. No se requieren MySQL ni Workbench.
+Requiere Node.js 20 o posterior y Docker Desktop.
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up --build
 ```
 
-Antes de levantar el stack, edita `.env`: coloca la URI de Atlas en `MONGODB_URL` y la clave PostgreSQL que usarás en `POSTGRES_PASSWORD`.
-
-Abrí `http://localhost:5173/?live=1`. El Gateway queda en `4100`, Identidad en `4101`, Catálogo en `4102` y Pedidos en `4103`.
-
-pgAdmin queda disponible en `http://localhost:8080` con `admin@correo.com` / `TuPasswordSeguro123`. Para registrar PostgreSQL dentro de pgAdmin:
-
-```text
-Host: postgres
-Puerto: 5432
-Base: uchfyd
-Usuario: uchfyd
-Contraseña: TuPasswordSeguro123
-```
-
-## Ejecutar Node fuera de Docker
+Completa los valores locales de `.env` y levanta MySQL:
 
 ```powershell
-npm install
-Copy-Item .env.example .env
-docker compose up -d postgres
+docker compose up -d mysql
+```
+
+Luego, desde esta carpeta:
+
+```powershell
+npm ci
 npm run dev
 ```
 
-Para probar PostgreSQL de forma independiente, sin iniciar los cuatro servicios:
+El backend inicia Gateway en `4100`, Identidad/Admin en `4101`, Catálogo en `4102` y Pedidos en `4103`. `docker-compose.yml` levanta MySQL y phpMyAdmin; el backend se ejecuta con Node mediante `npm run dev`. Para probar MySQL sin iniciar los servicios:
 
 ```powershell
 npm run db:check
 ```
 
-El diagnóstico usa el mismo `.env` y la misma conexión que Catálogo y Pedidos, pero nunca imprime la contraseña.
+El frontend puede servirse con Live Server. En local usa el Gateway en `http://localhost:4100`.
 
-El `.env` debe contener la URI de MongoDB Atlas en `MONGODB_URL` y los valores `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD`. Catálogo y Pedidos usan esos mismos campos.
+## Despliegue Render + Railway + Vercel
 
-## Bases remotas
+El despliegue conserva cuatro servicios: Gateway en Render; Identidad/Admin, Catálogo y Pedidos en Railway. El navegador usa el Gateway; el Gateway llama a las URLs HTTPS públicas de los servicios Railway.
 
-Configura `MONGODB_URL` con MongoDB Atlas y `POSTGRES_URL` para Catálogo/Pedidos remotos. El Compose remoto no levanta bases; Atlas y PostgreSQL deben aceptar conexiones desde el despliegue.
+Configura `NODE_ENV=production` en los cuatro servicios. Render y Railway asignan `PORT`; cada servidor lo usa automáticamente. En Railway, selecciona `uch-fyd-backend` como raíz y configura un comando de inicio por servicio:
 
-```env
-MONGODB_URL=mongodb+srv://usuario:contraseña@cluster.example.mongodb.net/?retryWrites=true&w=majority
-POSTGRES_URL=postgresql://usuario:contraseña@servidor:5432/uchfyd
-```
+| Servicio | Comando |
+|---|---|
+| Gateway (Render) | `npm run gateway` |
+| Identidad/Admin (Railway) | `npm run identity` |
+| Catálogo (Railway) | `npm run catalog` |
+| Pedidos (Railway) | `npm run orders` |
 
-## Persistencia y consistencia
+Variables por servicio:
 
-- MongoDB Atlas: usuarios, roles, activación, credenciales y JWT.
-- PostgreSQL `uchfyd`: productos, stock, pedidos, detalle e idempotencia.
-- Pedidos usa `SELECT FOR UPDATE`, transacción ACID y rollback ante errores.
-- pgAdmin permite inspeccionar y administrar el PostgreSQL del entorno Docker.
+| Variable | Gateway | Identidad/Admin | Catálogo | Pedidos |
+|---|---:|---:|---:|---:|
+| `IDENTITY_URL`, `CATALOG_URL`, `ORDERS_URL` | URLs HTTPS Railway | `CATALOG_URL`, `ORDERS_URL` | — | — |
+| `MONGODB_URL` | — | URI de MongoDB Atlas | — | — |
+| `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | — | — | Aiven | Aiven |
+| `MYSQL_SSL_MODE=REQUIRED` | — | — | Sí | Sí |
+| `MYSQL_SSL_CA` | — | — | Certificado CA PEM de Aiven | Certificado CA PEM de Aiven |
+| `JWT_SECRET` | — | Sí | — | El mismo valor que Identidad |
+| `INTERNAL_SERVICE_KEY` | — | Sí | Sí | Sí |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | — | Sí | — | — |
+| `ALLOWED_ORIGIN` | Dominio exacto de Vercel | — | — | — |
 
-En producción deben configurarse autenticación, TLS, usuarios con privilegios mínimos, respaldos, monitoreo y migraciones para ambas bases.
+`MYSQL_SSL_CA` debe contener el certificado CA PEM como variable privada; también se admite una ruta de certificado mediante `MYSQL_SSL_CA_PATH` si el archivo se incluye de forma segura en el runtime. No desactives la verificación TLS. No compartas ni subas `.env`, contraseñas, URI de MongoDB, claves JWT ni certificados privados.
 
-## Rutas
+Atlas debe permitir conexiones desde la salida de Railway. Render no comparte la red privada de Railway; usa las URLs HTTPS de Railway en las variables del Gateway y de Identidad/Admin. No uses `localhost` para conectar servicios desplegados en plataformas distintas.
 
-Todas las rutas públicas usan `/api/v1`: catálogo (`GET /catalogo/productos`), identidad (`POST /identidad/registro`, `POST /identidad/login`), administración y pedidos (`POST /pedidos`, `GET /pedidos`).
+Vercel sirve el frontend y debe llamar a la URL pública HTTPS del Gateway. El frontend no debe contener secretos. El Gateway limita CORS al origen configurado en `ALLOWED_ORIGIN`.
 
-## Componentes
+Catálogo crea/ajusta sus tablas y categorías al iniciar. Pedidos crea/ajusta las tablas de pedidos e idempotencia al iniciar. Conserva respaldos de datos antes de cambiar de entorno.
 
-- `services/gateway/server.js`: entrada pública y enrutamiento.
-- `services/identity-admin/server.js`: usuarios, roles, activación, login y JWT en MongoDB Atlas.
-- `services/catalog/server.js`: catálogo y productos en PostgreSQL.
-- `services/orders/server.js`: compras, stock, transacciones e idempotencia en PostgreSQL.
-- `lib/postgres.js`: pool y transacciones PostgreSQL.
-- `docker-compose.yml`: PostgreSQL, pgAdmin, servicios y frontend; Identity usa MongoDB Atlas externo.
+## Scripts disponibles
 
-## Endpoints
-Identidad — /api/v1/identidad
-POST /registro — registra una cuenta.
-POST /login — inicia sesión y devuelve el JWT.
-GET /usuario — devuelve el usuario de la sesión.
-GET /administracion/usuarios — lista cuentas. Solo admin.
-PATCH /administracion/usuarios/:id/activar — activa o desactiva una cuenta. Solo admin.
-PATCH /administracion/usuarios/:id/rol — cambia el rol. Solo admin.
-POST /administracion/categorias — crea una categoría. Solo admin.
-POST /administracion/productos — crea un producto. Solo admin.
-PATCH /administracion/productos/:id — edita un producto. Solo admin.
-GET /administracion/pedidos — lista pedidos para administración, con nombre del cliente. Solo admin.
-Catálogo — /api/v1/catalogo
-GET /productos — lista productos; acepta q, categoria y enStock=true como filtros.
-GET /productos/:id — obtiene un producto.
-GET /categorias — lista categorías.
-Pedidos — /api/v1/pedidos
-POST / — crea una compra; requiere JWT de cliente y encabezado Idempotency-Key.
-GET / — lista las compras del cliente autenticado.
-GET /:id — consulta un pedido propio por ID.
+- `npm run dev`: inicia los cuatro servicios localmente.
+- `npm run gateway`, `npm run identity`, `npm run catalog`, `npm run orders`: inicia un servicio.
+- `npm run db:check`: comprueba la conexión MySQL configurada.
+
+Los endpoints públicos están versionados bajo `/api/v1`: `/identidad`, `/catalogo` y `/pedidos`, todos a través del Gateway. Cada servicio también expone `/health`.

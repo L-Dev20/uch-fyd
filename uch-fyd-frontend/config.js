@@ -1,10 +1,13 @@
 // The storefront always uses the real Gateway and catalog.
 const liveMode = true;
 const useDemoData = false;
-// Docker/Nginx proxies /api to the Gateway. A separate local static server
-// (for example Live Server on port 5500) needs the explicit Gateway origin.
-const sameOriginGateway = window.location.port === "5173";
-const gatewayOrigin = !sameOriginGateway ? "http://localhost:4100" : "";
+// Docker/Nginx proxies /api to the Gateway. Local static servers use localhost;
+// deployed frontends call the public Gateway URL.
+const localHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const sameOriginGateway = localHost && window.location.port === "5173";
+const gatewayOrigin = localHost
+  ? (sameOriginGateway ? "" : "http://localhost:4100")
+  : "https://uch-fyd.onrender.com";
 window.UCHFYD_CONFIG = {
   apiBaseUrl: gatewayOrigin,
   demoMode: useDemoData,

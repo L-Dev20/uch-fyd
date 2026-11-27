@@ -2,7 +2,11 @@ const crypto = require("node:crypto");
 const { promisify } = require("node:util");
 const { HttpError } = require("./http");
 const scrypt = promisify(crypto.scrypt);
-const SECRET = process.env.JWT_SECRET || "dev-only-change-this-secret-before-deploy";
+const DEVELOPMENT_SECRET = "dev-only-change-this-secret-before-deploy";
+if (process.env.NODE_ENV === "production" && (!process.env.JWT_SECRET || process.env.JWT_SECRET === DEVELOPMENT_SECRET)) {
+  throw new Error("En producción, configura JWT_SECRET con un valor secreto propio.");
+}
+const SECRET = process.env.JWT_SECRET || DEVELOPMENT_SECRET;
 
 function b64url(value) { return Buffer.from(value).toString("base64url"); }
 function signToken(user) {

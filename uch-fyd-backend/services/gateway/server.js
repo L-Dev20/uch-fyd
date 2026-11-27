@@ -4,12 +4,17 @@ const { randomUUID } = require("node:crypto");
 const { createServiceServer, json, rawBody, listen, HttpError } = require("../../lib/http");
 const { logError, installProcessDiagnostics } = require("../../lib/diagnostics");
 installProcessDiagnostics("gateway");
-const PORT = Number(process.env.GATEWAY_PORT || 4100);
+const PORT = Number(process.env.PORT || process.env.GATEWAY_PORT || 4100);
 const routes = [
   ["/api/v1/identidad", process.env.IDENTITY_URL || "http://localhost:4101"],
   ["/api/v1/catalogo", process.env.CATALOG_URL || "http://localhost:4102"],
   ["/api/v1/pedidos", process.env.ORDERS_URL || "http://localhost:4103"]
 ];
+if (process.env.NODE_ENV === "production") {
+  const missing = ["IDENTITY_URL", "CATALOG_URL", "ORDERS_URL", "ALLOWED_ORIGIN"]
+    .filter(name => !process.env[name]);
+  if (missing.length) throw new Error(`Falta configurar el Gateway para producción: ${missing.join(", ")}.`);
+}
 const rate = new Map();
 function checkRate(ip) {
   const now = Date.now(); let record = rate.get(ip);

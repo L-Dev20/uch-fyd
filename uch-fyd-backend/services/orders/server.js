@@ -29,7 +29,15 @@ const {
 
 const { authenticate, authorize } = require("../../lib/security");
 
-const PORT = Number(process.env.ORDERS_PORT || 4103);
+const PORT = Number(process.env.PORT || process.env.ORDERS_PORT || 4103);
+if (process.env.NODE_ENV === "production") {
+  const missing = ["JWT_SECRET", "INTERNAL_SERVICE_KEY"]
+    .filter(name => !process.env[name]);
+  if (missing.length) throw new Error(`Falta configurar Pedidos para producción: ${missing.join(", ")}.`);
+  if (process.env.INTERNAL_SERVICE_KEY === "dev-only-change-this-internal-key") {
+    throw new Error("En producción, configura INTERNAL_SERVICE_KEY con un valor secreto propio.");
+  }
+}
 
 let failures = 0;
 let circuitUntil = 0;
