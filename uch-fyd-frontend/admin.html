@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffe600" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <title>Administración · UCH-FyD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./responsive.css" />
+</head>
+<body class="admin-page">
+  <div id="admin-loading" class="admin-loading" role="status">
+    <span id="admin-loading-message">Verificando tu sesión de administración…</span>
+    <button id="admin-retry" class="admin-secondary-button" type="button" hidden>Reintentar</button>
+  </div>
+  <div id="admin-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner shell">
+        <a class="brand" href="./index.html" aria-label="Volver a UCH-FyD">
+          <img class="brand-logo" src="./logo.png" alt="" />
+        </a>
+        <div class="admin-header-actions">
+          <span id="admin-user-name" class="admin-user-name"></span>
+          <a class="admin-store-link" href="./index.html">Ver tienda</a>
+          <button id="admin-logout" class="admin-logout" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+    </header>
+    <main class="admin-main shell">
+      <div class="admin-page-heading">
+        <div>
+          <span class="section-kicker">PANEL DE GESTIÓN</span>
+          <h1>Administración</h1>
+          <p>Gestioná el catálogo, los pedidos y las cuentas.</p>
+        </div>
+      </div>
+      <nav class="admin-tabs" aria-label="Secciones de administración">
+        <button class="admin-tab active" type="button" data-admin-tab="products" aria-current="page">Productos</button>
+        <button class="admin-tab" type="button" data-admin-tab="orders">Pedidos</button>
+        <button class="admin-tab" type="button" data-admin-tab="users">Cuentas</button>
+      </nav>
+      <section class="admin-workspace" aria-labelledby="admin-section-title">
+        <div class="admin-toolbar">
+          <div>
+            <h2 id="admin-section-title">Productos</h2>
+            <p id="admin-section-description">Buscá, activá, editá o eliminá productos.</p>
+          </div>
+          <div class="admin-toolbar-actions">
+            <label class="admin-search">
+              <span class="admin-sr-only">Buscar en esta sección</span>
+              <input id="admin-search" type="search" placeholder="Buscar productos..." autocomplete="off" maxlength="100" />
+              <span aria-hidden="true">⌕</span>
+            </label>
+            <button id="new-product-button" class="admin-primary-button" type="button">+ Nuevo producto</button>
+          </div>
+        </div>
+        <div id="admin-feedback" class="admin-feedback" role="status" aria-live="polite"></div>
+        <div id="admin-content" aria-live="polite"></div>
+        <nav id="admin-pagination" class="pagination" aria-label="Paginación"></nav>
+      </section>
+    </main>
+  </div>
+  <script src="./config.js"></script>
+  <script src="./api-client.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

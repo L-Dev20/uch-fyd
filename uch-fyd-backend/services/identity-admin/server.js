@@ -86,9 +86,19 @@ async function router(req, res, requestId) {
     getAdmin(req); const result = await callInternal(`${CATALOG_URL}/interno/productos`, { method: "POST", body: await readJson(req), token: bearer(req), requestId });
     return json(res, 201, result);
   }
+  if (url.pathname === "/administracion/productos" && req.method === "GET") {
+    getAdmin(req);
+    const result = await callInternal(`${CATALOG_URL}/interno/productos${url.search}`, { token: bearer(req), requestId });
+    return json(res, 200, result);
+  }
   const productAction = url.pathname.match(/^\/administracion\/productos\/([^/]+)$/);
   if (productAction && req.method === "PATCH") {
     getAdmin(req); const result = await callInternal(`${CATALOG_URL}/interno/productos/${encodeURIComponent(productAction[1])}`, { method: "PATCH", body: await readJson(req), token: bearer(req), requestId });
+    return json(res, 200, result);
+  }
+  if (productAction && req.method === "DELETE") {
+    getAdmin(req);
+    const result = await callInternal(`${CATALOG_URL}/interno/productos/${encodeURIComponent(productAction[1])}`, { method: "DELETE", token: bearer(req), requestId });
     return json(res, 200, result);
   }
   if (url.pathname === "/administracion/pedidos" && req.method === "GET") {

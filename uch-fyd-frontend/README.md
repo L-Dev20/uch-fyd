@@ -1,10 +1,10 @@
 # UCH-FyD frontend
 
-Responsive general marketplace for the UCH-FyD SOA project. It uses plain HTML, CSS and JavaScript, so no frontend build step or package installation is required.
+Responsive marketplace for the UCH-FyD SOA project. It uses plain HTML, CSS and JavaScript, so no frontend build step or package installation is required. Vercel and the included Nginx image serve the storefront and the separate `admin.html` page as static files.
 
 ## Run
 
-The page reads the catalog from the API Gateway. Serve it with the included Docker Compose stack or a local static server; it includes search/category filters, favorites, a persistent cart, sign-in/register, checkout and administration tabs for products, orders and account activation.
+The storefront reads the catalog from the API Gateway. Serve it with the included Docker Compose stack or a local static server; it includes search/category filters, product pagination, favorites, a persistent cart, sign-in/register and checkout. Administrators use `admin.html`, which verifies the current session before showing product, order and account management. Product and order lists include search and pagination.
 
 ## Connect the API Gateway
 
@@ -22,7 +22,11 @@ The backend uses HTTP 409 for insufficient stock. The frontend does not automati
 
 ## Main files
 
-- `index.html`: page structure, catalog, cart, authentication and administration panels.
-- `styles.css`: responsive visual system and components.
-- `app.js`: state, API adapter, catalog rendering, cart, authentication and administration behavior.
+- `index.html`: storefront, cart, authentication and purchase views.
+- `admin.html`: separate administration page.
+- `styles.css`, `responsive.css`: shared visual system, responsive layout and pagination.
+- `app.js`, `admin.js`: storefront and administration behavior.
+- `api-client.js`: shared Gateway request helper.
 - `config.js`: gateway URL and route mapping.
+
+The admin page redirects to sign-in when there is no session, validates the token with Identity/Admin, and returns to the storefront when the session is logged out or expires. Deactivating a product hides it from the storefront while preserving the record; deleting it permanently removes the catalog record. Existing order items keep their historical name and price snapshots.

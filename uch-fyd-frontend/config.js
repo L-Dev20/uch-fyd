@@ -14,6 +14,7 @@ window.UCHFYD_CONFIG = {
   routes: {
     products: "/api/v1/catalogo/productos",
     categories: "/api/v1/catalogo/categorias",
+    assistant: "/api/v1/catalogo/asistente",
     login: "/api/v1/identidad/login",
     register: "/api/v1/identidad/registro",
     me: "/api/v1/identidad/usuario",
