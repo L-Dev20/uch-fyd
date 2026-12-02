@@ -35,3 +35,19 @@ build/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Archivos auxiliares de LaTeX en docs/
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/*.synctex.gz
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.busy
+
+# fabric
+/uch-fyd-backend/docker-compose.yml
+/uch-fyd-backend/docker-compose.remote.yml
+/uch-fyd-backend/lib/postgres.js
+/uch-fyd-backend/scripts/check-postgres.js
