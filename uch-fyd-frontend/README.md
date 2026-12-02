@@ -1,10 +1,12 @@
 # UCH-FyD frontend
 
-Responsive marketplace for the UCH-FyD SOA project. It uses plain HTML, CSS and JavaScript, so no frontend build step or package installation is required. Vercel and the included Nginx image serve the storefront and the separate `admin.html` page as static files.
+Responsive marketplace for the UCH-FyD SOA project. It uses plain HTML, CSS and JavaScript, so no frontend build step or package installation is required. Vercel and the included Nginx image serve the storefront, the separate `admin.html` page and the `ayuda.html` help page as static files.
 
 ## Run
 
-The storefront reads the catalog from the API Gateway. Serve it with the included Docker Compose stack or a local static server; it includes search/category filters, product pagination, favorites, a persistent cart, sign-in/register and checkout. Administrators use `admin.html`, which verifies the current session before showing product, order and account management. Product and order lists include search and pagination.
+The storefront reads the catalog from the API Gateway. Serve it with the included Docker Compose stack or a local static server; it includes search/category filters, product pagination, a persistent cart, sign-in/register and checkout. Administrators use `admin.html`, which verifies the current session before showing product, order and account management. Product and order lists include search and pagination.
+
+The storefront's help link opens `ayuda.html`. The contact form currently runs in the browser and does not send network requests or persist submissions. For refund or missing-delivery inquiries, it asks for the order ID and product name.
 
 ## Connect the API Gateway
 
@@ -24,8 +26,9 @@ The backend uses HTTP 409 for insufficient stock. The frontend does not automati
 
 - `index.html`: storefront, cart, authentication and purchase views.
 - `admin.html`: separate administration page.
+- `ayuda.html`: responsive support-contact form and order-help instructions.
 - `styles.css`, `responsive.css`: shared visual system, responsive layout and pagination.
-- `app.js`, `admin.js`: storefront and administration behavior.
+- `app.js`, `admin.js`, `ayuda.js`: storefront, administration and help-page behavior.
 - `api-client.js`: shared Gateway request helper.
 - `config.js`: gateway URL and route mapping.
 

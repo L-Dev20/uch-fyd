@@ -1,460 +1,351 @@
 % !TEX program = pdflatex
-
-\documentclass[11pt,a4paper,oneside]{report}
+\documentclass[10pt,a4paper,oneside]{report}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-nodecimaldot]{babel}
 \usepackage{lmodern}
 \usepackage{microtype}
-\usepackage[a4paper,margin=2.4cm,headheight=14pt]{geometry}
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{longtable}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{enumitem}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds,fit,positioning}
 
 \hypersetup{
   hidelinks,
-  pdftitle={Documentación técnica de UCH-FyD},
-  pdfsubject={Arquitectura, operación y mantenimiento de UCH-FyD},
-  pdfauthor={UCH-FyD}
+  pdftitle={Documento de arquitectura SOA de UCH-FyD},
+  pdfsubject={Arquitectura, requisitos y decisiones de UCH-FyD},
+  pdfauthor={Grupo 5}
 }
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.55em}
-\setlist{topsep=0.3em,itemsep=0.2em}
-\renewcommand{\arraystretch}{1.2}
+\setlength{\parskip}{0.35em}
+\setlist{topsep=0.2em,itemsep=0.15em,leftmargin=*}
+\renewcommand{\arraystretch}{1.12}
 \newcommand{\codigo}[1]{\path{#1}}
+\newcommand{\vista}[3]{%
+  \textbf{Propósito:} #1\par
+  \textbf{Audiencia:} #2\par
+  \textbf{Leyenda:} #3\par
+}
+\tikzset{
+  component/.style={
+    draw,
+    rounded corners=2pt,
+    fill=black!8,
+    align=center,
+    text width=2.65cm,
+    minimum height=0.82cm,
+    inner sep=4pt,
+    font=\small
+  },
+  datastore/.style={
+    component,
+    fill=white
+  },
+  boundary/.style={
+    draw,
+    dashed,
+    rounded corners=3pt,
+    fill=black!3,
+    inner sep=8pt
+  },
+  flow/.style={-{Stealth[length=2mm]},thick},
+  optionalflow/.style={-{Stealth[length=2mm]},thick,dotted}
+}
 
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{UCH-FyD}
-\fancyhead[R]{Documentación técnica}
+\fancyhead[R]{Documento de arquitectura SOA}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancypagestyle{plain}{
   \fancyhf{}
   \fancyhead[L]{UCH-FyD}
-  \fancyhead[R]{Documentación técnica}
+  \fancyhead[R]{Documento de arquitectura SOA}
   \fancyfoot[C]{\thepage}
   \renewcommand{\headrulewidth}{0.4pt}
 }
 
-\lstdefinestyle{terminal}{
-  basicstyle=\ttfamily\small,
-  breaklines=true,
-  columns=fullflexible,
-  frame=single,
-  keepspaces=true,
-  showstringspaces=false,
-  xleftmargin=0.5em,
-  xrightmargin=0.5em
-}
-
 \begin{document}
+\pagenumbering{roman}
 
 \begin{titlepage}
   \centering
   \vspace*{1.5cm}
-  \includegraphics[width=2.6cm]{../uch-fyd-frontend/logo.png}\par
-  \vspace{1.2cm}
   {\Large\bfseries UCH-FyD\par}
-  \vspace{0.4cm}
-  {\huge\bfseries Documentación técnica\par}
   \vspace{0.7cm}
-  {\large Arquitectura, interfaces, configuración y operación\par}
+  {\huge\bfseries Documento de arquitectura\par}
+  \vspace{0.25cm}
+  {\huge\bfseries orientada a servicios (SOA)\par}
+  \vspace{0.8cm}
+  {\large Requisitos, decisiones y vistas arquitectónicas\par}
   \vfill
   \begin{tabular}{rl}
+    Asignatura: & Arquitectura en Sistemas \\
+    Equipo: & Grupo 5 \\
+    Integrantes: & Luciano Jofré y Gabriel Rodríguez Cid \\
     Versión: & 1.0 \\
-    Fecha: & \today \\
-    Estado: & Documento descriptivo del sistema actual
   \end{tabular}
   \vfill
-  {\small Preparado con una organización inspirada en IEEE 29148, IEEE 1016 y el modelo C4.}
+  {\small Documento principal en formato PDF; extensión prevista por la consigna: 8--12 páginas.}
 \end{titlepage}
+\pagenumbering{arabic}
 
-\chapter*{Resumen ejecutivo}
-\addcontentsline{toc}{chapter}{Resumen ejecutivo}
-UCH-FyD es una aplicación de comercio electrónico compuesta por un frontend estático y cuatro servicios Node.js: API Gateway, Identidad y Administración, Catálogo y Pedidos. El Gateway es el punto de entrada HTTP; Identidad/Admin utiliza MongoDB y Catálogo y Pedidos comparten MySQL. El asistente de compras está integrado en Catálogo y consulta la API de OpenAI para proponer productos existentes.
+\chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
+Este documento describe la propuesta SOA de UCH-FyD para una tienda web: un API Gateway integra servicios de negocio con contratos explícitos y versionados, mientras cada servicio conserva sus responsabilidades y datos. La arquitectura mantiene autenticación JWT, MongoDB para identidad y una base relacional para catálogo, stock y pedidos. La confirmación de una compra debe preservar la consistencia del inventario mediante bloqueo y transacción; si falla, se revierte.
 
-Esta documentación describe el diseño y las interfaces presentes en el repositorio. La organización toma como referencia prácticas habituales de especificación y descripción de diseño de software \cite{ieee29148,ieee1016} y la separación de vistas del modelo C4 \cite{c4}. No constituye una certificación de conformidad ni sustituye los contratos ejecutables del código.
+La fuente vigente del diseño es la presentación \emph{Diseño de Arquitectura SOA} del equipo. Las decisiones en ella se presentan como propuesta arquitectónica, no como prueba de que todos los mecanismos ya estén implementados. El prototipo del repositorio actualmente separa Catálogo y Pedidos en procesos distintos y usa MySQL; implementa un Circuit Breaker local en Pedidos, cuyo comportamiento aún debe validarse. Estas diferencias se registran sin sustituir el diseño objetivo. Las pruebas de concurrencia, idempotencia, disponibilidad y carga siguen pendientes.
 
-\chapter*{Control del documento}
-\addcontentsline{toc}{chapter}{Control del documento}
-\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm}X}
-  \toprule
-  Campo & Valor \\
-  \midrule
-  Sistema & UCH-FyD \\
-  Alcance & Visión funcional y técnica del frontend, servicios, datos e integración \\
-  Fuente de verdad & Implementación y archivos de configuración versionados \\
-  Convenciones & Rutas expresadas desde el API Gateway; los nombres de variables se muestran en monoespaciado \\
-  Revisión & Verificar este documento después de cambios en rutas, variables, esquemas o despliegue \\
-  \bottomrule
-\end{tabularx}
+\chapter{Contexto, alcance y evolución}
 
-\tableofcontents
-\clearpage
+\section{Objetivo y alcance}
+UCH-FyD permite consultar productos, administrar el catálogo, autenticar cuentas y registrar pedidos. El límite del sistema incluye la aplicación web, el Gateway y los servicios; los proveedores de nube, bases administradas y el proveedor de IA son dependencias externas. El navegador consume contratos HTTP y no accede directamente a las bases de datos.
 
-\chapter{Introducción}
+La documentación separa las vistas por preocupación arquitectónica y declara su propósito, audiencia, leyenda y fecha, de acuerdo con la descripción de arquitectura de ISO/IEC/IEEE 42010 \cite{ieee42010}. Los diagramas son monocromáticos y llevan una descripción textual. La consigna TP1 define el caso, las restricciones y los entregables académicos \cite{tp1}.
 
-\section{Propósito}
-El documento permite a personas desarrolladoras y operadoras comprender qué componentes forman UCH-FyD, cómo se comunican, cómo ejecutar la aplicación y qué límites operativos deben considerarse.
+\section{Evolución del diseño}
+La evolución comenzó con APIs REST separadas por responsabilidad y comunicación directa desde la aplicación. La propuesta vigente explicita los límites de los servicios de negocio, incorpora el Gateway y formaliza contratos, seguridad e integración. El cambio no consiste en crear un servicio por entidad: agrupa capacidades relacionadas para controlar la complejidad. Se preservan las decisiones de seguridad e integridad de datos \cite{soa}.
 
-\section{Alcance del producto}
-El sistema proporciona una tienda web con catálogo, filtros y búsqueda, carrito persistente en el navegador, registro e inicio de sesión, consulta de pedidos, panel de administración y un asistente de recomendaciones. El proceso de compra crea pedidos y descuenta existencias; el pago mostrado por la interfaz es una simulación y no procesa cargos reales.
+El TP1 aporta el caso, sus restricciones y los criterios de entrega; TP2 y TP3 se consideran antecedentes, no fuentes para reemplazar la propuesta SOA vigente. La implementación actual es un prototipo desplegable; incluye el Circuit Breaker local descrito más adelante, pero no demuestra su comportamiento validado, alta disponibilidad ni escalado horizontal.
 
-\section{Convenciones y términos}
-\begin{description}[style=nextline,leftmargin=2.5cm]
-  \item[Gateway] Servicio de entrada que enruta solicitudes a los servicios internos y centraliza CORS y límites generales.
-  \item[JWT] Token firmado que representa la identidad y el rol de una sesión.
-  \item[Servicio interno] Endpoint no expuesto directamente como API de navegador y protegido por la clave interna compartida.
-  \item[Snapshot de pedido] Nombre y precio unitario guardados al confirmar la compra para preservar el historial.
-\end{description}
+\section{Supuestos}
+\begin{enumerate}
+  \item Los usuarios realizan pedidos desde una aplicación web y deben autenticarse para confirmar compras.
+  \item La fuente relacional conserva catálogo, existencias y pedidos; MongoDB conserva usuarios y credenciales.
+  \item Los servicios se comunican mediante REST sobre HTTPS con mensajes JSON; los contratos publicados son el límite de integración.
+\end{enumerate}
 
-\chapter{Contexto y arquitectura}
+\chapter{Stakeholders y requisitos}
 
-\section{Vista general}
-El navegador consume el Gateway; no se conecta directamente a las bases de datos. En el despliegue documentado por el proyecto, el frontend se sirve estáticamente, el Gateway se publica por HTTPS y los servicios de identidad, catálogo y pedidos se ejecutan como procesos independientes.
+\section{Mapa de stakeholders}
+Los siguientes roles se derivan del caso y de las responsabilidades del sistema. Los roles de negocio y operación deben confirmarse con el equipo del caso.
 
 \begin{center}
 \small
-\begin{tabularx}{0.94\textwidth}{>{\centering\arraybackslash}X}
-  \fbox{\parbox{0.84\textwidth}{\centering Navegador\\Tienda: \codigo{index.html}\\Administración: \codigo{admin.html}}}\\[0.45em]
-  $\downarrow$ solicitudes \codigo{/api/v1/*}\\[0.45em]
-  \fbox{\parbox{0.84\textwidth}{\centering API Gateway\\CORS, límite general y enrutamiento}}\\[0.45em]
-  $\swarrow\qquad\downarrow\qquad\searrow$\\[0.45em]
-  \begin{tabular}{ccc}
-    \fbox{\parbox{0.27\textwidth}{\centering Identidad/Admin\\MongoDB Atlas}} &
-    \fbox{\parbox{0.27\textwidth}{\centering Catálogo\\MySQL y OpenAI}} &
-    \fbox{\parbox{0.27\textwidth}{\centering Pedidos\\MySQL}}
-  \end{tabular}
+\begin{tabularx}{\textwidth}{p{2.8cm}X p{3.2cm}}
+  \toprule
+  Stakeholder & Preocupación principal & Requisito relacionado \\
+  \midrule
+  Cliente & Comprar sin errores; consultar productos y pedidos desde distintos dispositivos. & Búsqueda, acceso y compra responsive \\
+  Administrador & Activar cuentas y mantener productos, stock y pedidos. & Operaciones de administración autorizadas \\
+  Gerencia & Mantener continuidad y controlar el costo de infraestructura. & Disponibilidad y escalado elástico \\
+  Operador de inventario & Evitar stock incorrecto y sobreventa durante compras simultáneas. & Consistencia transaccional \\
+  Desarrollo y mantenimiento & Cambiar servicios sin acoplar consumidores a su implementación. & Contratos claros y mantenibles \\
+  Operaciones de plataforma & Desplegar, observar y recuperar servicios ante fallas. & Monitoreo, aislamiento y recuperación \\
+  \bottomrule
 \end{tabularx}
 \end{center}
 
-\section{Componentes y responsabilidades}
-\begin{longtable}{p{3.1cm}p{5.6cm}p{6.5cm}}
-  \toprule
-  Componente & Responsabilidad & Integraciones principales \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Componente & Responsabilidad & Integraciones principales \\
-  \midrule
-  \endhead
-  Frontend & Renderiza la tienda y el panel administrativo. Mantiene preferencias y carrito en el navegador, valida campos básicos y llama al Gateway. & HTML, CSS y JavaScript sin proceso de compilación. Vercel o Nginx sirven los archivos estáticos. \\
-  API Gateway & Enruta los prefijos de API, aplica CORS, asigna identificadores de solicitud y limita solicitudes. & Llama por HTTP a Identidad/Admin, Catálogo y Pedidos. \\
-  Identidad/Admin & Registro, autenticación, verificación de cuenta, roles y operaciones administrativas. También reenvía operaciones administrativas hacia Catálogo y Pedidos. & MongoDB para usuarios; llamadas internas autenticadas a Catálogo y Pedidos. \\
-  Catálogo & Consulta y administra productos y categorías; ofrece recomendaciones de compra asistidas por IA. & MySQL para datos comerciales y OpenAI Responses API para texto/recomendaciones. \\
-  Pedidos & Confirma compras, valida datos de entrega, verifica productos/stock y persiste el pedido de forma transaccional e idempotente. & MySQL compartido con Catálogo; JWT para usuarios y clave interna para administración. \\
-  \bottomrule
-\end{longtable}
-
-\section{Puertos locales}
+\section{Requisitos clasificados}
 \begin{center}
-\begin{tabularx}{0.8\textwidth}{p{5cm}p{3cm}X}
+\small
+\begin{tabularx}{\textwidth}{p{2.0cm}p{3.0cm}X}
   \toprule
-  Servicio & Puerto local & Variable de puerto \\
+  Tipo & Identificador & Enunciado \\
   \midrule
-  API Gateway & 4100 & \codigo{GATEWAY_PORT} o \codigo{PORT} \\
-  Identidad/Admin & 4101 & \codigo{IDENTITY_PORT} o \codigo{PORT} \\
-  Catálogo & 4102 & \codigo{CATALOG_PORT} o \codigo{PORT} \\
-  Pedidos & 4103 & \codigo{ORDERS_PORT} o \codigo{PORT} \\
+  Funcional & RF-01 & Registrar usuarios inactivos y permitir autenticación de cuentas habilitadas. \\
+  Funcional & RF-02 & Consultar y administrar productos; los administradores gestionan cuentas y pedidos. \\
+  Funcional & RF-03 & Confirmar pedidos con precio vigente y conservar el detalle histórico de la compra. \\
+  Calidad & RC-01 & Ante compras concurrentes, impedir que las existencias queden negativas o se venda más stock del disponible. \\
+  Calidad & RC-02 & Permitir escalar servicios según demanda sin mantener capacidad ociosa innecesaria. \\
+  Calidad & RC-03 & Mantener contratos comprensibles, versionables y consumibles sin conocer la implementación interna. \\
+  Calidad & RC-04 & Ofrecer una aplicación web responsive y compatible con navegadores de uso común. \\
+  Restricción & R-01 & Identidad se provee mediante API REST sobre Node.js. \\
+  Restricción & R-02 & Usuarios y autenticación usan MongoDB en un servidor separado del módulo relacional. \\
+  Restricción & R-03 & Los datos de artículos y pedidos usan una base de datos relacional. \\
+  Restricción & R-04 & La solución usa REST, no SOAP; las restricciones impuestas por el caso no son elecciones del equipo. \\
   \bottomrule
 \end{tabularx}
 \end{center}
-En plataformas que proporcionan la variable \codigo{PORT}, los servicios la priorizan sobre sus puertos locales.
 
-\chapter{Descripción funcional}
+\chapter{Drivers y calidad}
 
-\section{Perfiles}
-\begin{itemize}
-  \item \textbf{Visitante:} consulta el catálogo, filtra productos y gestiona un carrito local.
-  \item \textbf{Cliente:} inicia sesión, consulta sus pedidos y confirma compras.
-  \item \textbf{Administrador:} administra productos, categorías, pedidos y cuentas desde la página separada \codigo{/admin.html}.
-\end{itemize}
-Los registros nuevos quedan inactivos hasta que una persona administradora los habilite. Las acciones administrativas requieren un usuario autenticado con rol \codigo{admin}.
+\section{Drivers priorizados}
+El criterio es la consecuencia de incumplir el requisito: \textbf{Alta} si pone en riesgo una compra íntegra o las restricciones de separación; \textbf{Media} si afecta principalmente la experiencia, el mantenimiento o el costo sin invalidar por sí sola la transacción.
 
-\section{Catálogo y tienda}
-El catálogo público devuelve productos activos y admite búsqueda por texto, categoría y disponibilidad. La interfaz pagina los resultados localmente, con ocho productos por página. El panel administrativo consulta productos con paginación del servidor (diez por página en la interfaz), búsqueda y acciones para editar, activar, desactivar o eliminar. La lista administrativa de pedidos carga hasta 500 resultados y la de cuentas hasta 200; la búsqueda y paginación de esas dos listas se realiza sobre los resultados cargados en el navegador.
-
-Desactivar un producto conserva su registro y lo excluye de la tienda. La eliminación es definitiva para el catálogo; los pedidos ya guardados conservan su snapshot histórico de nombre y precio.
-
-\section{Compra y pedidos}
-El navegador envía identificadores y cantidades, no precios confiables. Pedidos consulta y bloquea cada producto dentro de una transacción MySQL, verifica estado y existencia, calcula nuevamente los importes, descuenta el stock y guarda el pedido y sus ítems. Una clave de idempotencia asociada al usuario permite repetir con seguridad una solicitud idéntica después de un error de red; reutilizarla con contenido distinto produce un conflicto.
-
-La integración de pago no está conectada a un proveedor: la interfaz presenta un flujo de compra de demostración. No se debe ingresar ni almacenar información de tarjetas reales.
-
-\section{Asistente de compras}
-El asistente se ejecuta en Catálogo para evitar un servicio adicional. El servidor selecciona hasta 30 productos activos con stock y entrega al proveedor sus identificadores, nombres, categorías, descripciones, precios y existencias. La respuesta estructurada solo puede recomendar identificadores del conjunto proporcionado; los datos mostrados de cada producto proceden nuevamente del catálogo. La respuesta de texto no incluye cifras de precios.
-
-El asistente no consulta un sistema de cupones. Si se pregunta por promociones o cupones no disponibles en la base de datos, debe explicitar esa limitación.
-
-\chapter{Interfaces HTTP}
-
-\section{Convenciones}
-Las rutas públicas usan el prefijo \codigo{/api/v1}. Los métodos HTTP expresan la operación y las respuestas se entregan en JSON, siguiendo la semántica de HTTP \cite{rfc9110}. Las rutas administrativas requieren un JWT de administrador. Las rutas internas entre servicios no son contratos de navegador y requieren la clave de servicio configurada.
-
-\section{Rutas públicas principales}
-\begin{longtable}{p{5.3cm}p{1.8cm}p{8.0cm}}
-  \toprule
-  Ruta & Método & Descripción y acceso \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Ruta & Método & Descripción y acceso \\
-  \midrule
-  \endhead
-  \codigo{/api/v1/identidad/registro} & POST & Registra una cuenta pendiente de activación. \\
-  \codigo{/api/v1/identidad/login} & POST & Verifica credenciales y devuelve un JWT para una cuenta activa. \\
-  \codigo{/api/v1/identidad/usuario} & GET & Valida la sesión actual; requiere Bearer token. \\
-  \codigo{/api/v1/catalogo/productos} & GET & Lista productos activos. Acepta \codigo{q}, \codigo{categoria} y \codigo{enStock=true}. \\
-  \codigo{/api/v1/catalogo/categorias} & GET & Lista las categorías disponibles. \\
-  \codigo{/api/v1/catalogo/asistente} & POST & Recibe una consulta y, opcionalmente, historial reciente; requiere configurar OpenAI en Catálogo. \\
-  \codigo{/api/v1/pedidos} & POST & Confirma una compra autenticada. Requiere \codigo{Idempotency-Key}. \\
-  \codigo{/api/v1/pedidos} & GET & Lista los pedidos del cliente autenticado. \\
-  \codigo{/api/v1/pedidos/:id} & GET & Obtiene un pedido propio por UUID. \\
-  \bottomrule
-\end{longtable}
-
-\section{Rutas administrativas principales}
-\begin{longtable}{p{6.3cm}p{1.8cm}p{7.0cm}}
-  \toprule
-  Ruta & Método & Descripción \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Ruta & Método & Descripción \\
-  \midrule
-  \endhead
-  \codigo{/api/v1/identidad/administracion/productos} & GET & Lista productos; acepta \codigo{q}, \codigo{page} y \codigo{limit}. \\
-  \codigo{/api/v1/identidad/administracion/productos} & POST & Crea un producto. \\
-  \codigo{/api/v1/identidad/administracion/productos/:id} & PATCH & Actualiza datos o cambia el estado activo. \\
-  \codigo{/api/v1/identidad/administracion/productos/:id} & DELETE & Elimina definitivamente el producto. \\
-  \codigo{/api/v1/identidad/administracion/categorias} & POST & Crea una categoría. \\
-  \codigo{/api/v1/identidad/administracion/pedidos} & GET & Lista pedidos para administración. \\
-  \codigo{/api/v1/identidad/administracion/usuarios} & GET & Lista hasta 200 cuentas para administración. \\
-  \codigo{/api/v1/identidad/administracion/usuarios/:id/activar} & PATCH & Activa o desactiva una cuenta. \\
-  \codigo{/api/v1/identidad/administracion/usuarios/:id/rol} & PATCH & Cambia el rol de una cuenta entre cliente y administrador. \\
-  \bottomrule
-\end{longtable}
-
-\section{Estado de salud}
-Cada servicio expone \codigo{/health} en su puerto directo. Catálogo, Pedidos e Identidad/Admin comprueban además su conexión con la base de datos; el Gateway informa su disponibilidad sin realizar una comprobación profunda de todos los servicios. Las respuestas de salud internas no se enrutan mediante los prefijos públicos del Gateway.
-
-\chapter{Datos e integridad}
-
-\section{Almacenamiento}
-\begin{longtable}{p{3.3cm}p{4.2cm}p{7.6cm}}
-  \toprule
-  Motor & Colección o tablas & Uso \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Motor & Colección o tablas & Uso \\
-  \midrule
-  \endhead
-  MongoDB & \codigo{uchfyd_identity.usuarios} & Identidad, correo, rol, estado activo y credenciales derivadas. El correo tiene índice único. \\
-  MySQL & \codigo{productos}, \codigo{categorias} & Catálogo, precios, disponibilidad, estado e imágenes. El catálogo conserva una relación entre producto y categoría. \\
-  MySQL & \codigo{pedidos}, \codigo{pedido_items} & Cabecera de pedido, dirección de entrega y snapshots de nombre, cantidad, precio unitario y subtotal. \\
-  MySQL & \codigo{claves_idempotencia} & Clave por usuario, huella de la solicitud y respuesta asociada para evitar pedidos duplicados. \\
-  \bottomrule
-\end{longtable}
-
-Catálogo y Pedidos deben apuntar a la misma base MySQL para que Pedidos pueda validar y descontar el stock dentro de la transacción que confirma el pedido. Los servicios crean o ajustan tablas durante el arranque; antes de cambiar de entorno o actualizar esquemas se deben respaldar los datos.
-
-\section{Reglas de conservación}
-\begin{itemize}
-  \item La identidad reside en MongoDB; catálogo y transacciones comerciales residen en MySQL.
-  \item Los importes se calculan del lado del servidor usando el precio persistido, no el precio enviado desde el navegador.
-  \item Los ítems de pedido conservan snapshots incluso después de eliminar un producto.
-  \item El hash de contraseña se deriva con \codigo{scrypt} y sal aleatoria; el texto de la contraseña no se almacena.
-\end{itemize}
-
-\chapter{Configuración y ejecución}
-
-\section{Requisitos}
-\begin{itemize}
-  \item Node.js 20 o posterior y npm.
-  \item Docker Desktop para ejecutar MySQL local con el Compose de desarrollo.
-  \item Acceso a MongoDB compatible con la URI configurada, y acceso a MySQL desde Catálogo y Pedidos.
-  \item Para usar el asistente: una clave válida de OpenAI configurada únicamente en el entorno del servidor Catálogo.
-\end{itemize}
-
-\section{Inicio local}
-Desde la carpeta \codigo{uch-fyd-backend}, crear el archivo local de variables y completar sus valores sin compartir credenciales:
-\begin{lstlisting}[style=terminal]
-Copy-Item .env.example .env
-docker compose up -d mysql
-npm ci
-npm run dev
-\end{lstlisting}
-El archivo \codigo{.env} no se versiona. Para servir el frontend, usar una extensión de servidor estático de VS Code u otro servidor local; en desarrollo, \codigo{config.js} apunta al Gateway en \codigo{http://localhost:4100}. El origen local del frontend debe estar permitido por \codigo{ALLOWED_ORIGIN}.
-
-El comando \codigo{docker compose up -d mysql} levanta la base MySQL. El archivo \codigo{docker-compose.yml} también define phpMyAdmin en el puerto 8081, que puede iniciarse por separado si se necesita inspeccionar la base. El backend se ejecuta con \codigo{npm run dev}.
-
-\section{Variables de entorno}
-\begin{longtable}{p{4.0cm}p{3.4cm}p{7.5cm}}
-  \toprule
-  Variable & Servicio & Propósito \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Variable & Servicio & Propósito \\
-  \midrule
-  \endhead
-  \codigo{NODE_ENV} & Todos & Selecciona desarrollo o producción; en producción se exigen secretos propios y TLS para MySQL. \\
-  \codigo{MONGODB_URL} & Identidad/Admin & URI de conexión a MongoDB. \\
-  \codigo{MYSQL_HOST}, \codigo{MYSQL_PORT}, \codigo{MYSQL_DATABASE}, \codigo{MYSQL_USER}, \codigo{MYSQL_PASSWORD} & Catálogo y Pedidos & Credenciales y destino de la base MySQL. \\
-  \codigo{MYSQL_SSL_MODE} & Catálogo y Pedidos & En producción debe ser \codigo{REQUIRED}; localmente se puede desactivar para MySQL local. \\
-  \codigo{MYSQL_SSL_CA}, \codigo{MYSQL_SSL_CA_PATH} & Catálogo y Pedidos & CA PEM para validar TLS cuando se requiere cifrado. \\
-  \codigo{MYSQL_POOL_SIZE} & Catálogo y Pedidos & Tamaño máximo del pool de conexiones. \\
-  \codigo{JWT_SECRET} & Identidad/Admin y Pedidos & Secreto compartido para firmar y validar JWT. Debe ser el mismo valor en ambos servicios. \\
-  \codigo{INTERNAL_SERVICE_KEY} & Identidad/Admin, Catálogo y Pedidos & Protege las llamadas internas entre servicios. En producción debe ser secreto y propio. \\
-  \codigo{ADMIN_EMAIL}, \codigo{ADMIN_PASSWORD} & Identidad/Admin & Correo y contraseña usados para crear el administrador inicial si todavía no existe. No modifican automáticamente una cuenta ya creada. \\
-  \codigo{IDENTITY_URL}, \codigo{CATALOG_URL}, \codigo{ORDERS_URL} & Gateway & Orígenes HTTP de los servicios a los que el Gateway enruta. \\
-  \codigo{ALLOWED_ORIGIN} & Gateway & Orígenes frontend permitidos por CORS; configurar el origen exacto en producción. \\
-  \codigo{OPENAI_API_KEY}, \codigo{OPENAI_MODEL} & Catálogo & Clave del proveedor y modelo del asistente. El modelo de ejemplo es \codigo{gpt-4o-mini}. \\
-  \codigo{PORT} & Cada servicio & Puerto asignado por la plataforma; si falta, se usan las variables de puerto locales. \\
-  \bottomrule
-\end{longtable}
-
-\section{Scripts del backend}
 \begin{center}
-\begin{tabularx}{\textwidth}{p{4.2cm}X}
+\small
+\begin{tabularx}{\textwidth}{p{1.2cm}p{3.1cm}p{1.5cm}X}
   \toprule
-  Comando & Resultado \\
+  ID & Driver & Prioridad & Trazabilidad y consecuencia arquitectónica \\
   \midrule
-  \codigo{npm run dev} & Inicia los cuatro servicios locales en un proceso coordinador. \\
-  \codigo{npm run gateway} & Inicia solo el API Gateway. \\
-  \codigo{npm run identity} & Inicia solo Identidad/Admin. \\
-  \codigo{npm run catalog} & Inicia solo Catálogo. \\
-  \codigo{npm run orders} & Inicia solo Pedidos. \\
-  \codigo{npm run db:check} & Comprueba la conexión MySQL configurada. \\
+  D-01 & Integridad y concurrencia de stock & Alta & Operador y cliente; RC-01. Bloquear la fila y confirmar pedido y descuento en una transacción. \\
+  D-02 & Separación de responsabilidades & Alta & Mantenimiento y restricciones R-01--R-04. Servicios con límites y contratos explícitos; el navegador pasa por el Gateway. \\
+  D-03 & Elasticidad y costo cloud & Alta & Gerencia; RC-02. Diseñar servicios sin estado local para habilitar escalado horizontal; validar antes de afirmar elasticidad. \\
+  D-04 & Web responsive y compatibilidad & Media & Cliente; RC-04. Interfaz adaptable que consume contratos públicos. \\
+  D-05 & Mantenibilidad & Media & Desarrollo; RC-03. Contratos y cambios versionados, responsabilidades comprensibles. \\
+  D-06 & Disponibilidad y resiliencia & Alta & Cliente y operaciones. El prototipo incluye un Circuit Breaker local en Pedidos; su comportamiento y la alta disponibilidad deben validarse. \\
   \bottomrule
 \end{tabularx}
 \end{center}
 
-\chapter{Despliegue}
+\section{Contribuciones entre atributos}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{p{2.9cm}p{5.2cm}X}
+  \toprule
+  Decisión o atributo & Contribución positiva & Contribución negativa o límite \\
+  \midrule
+  Bloqueo pesimista y transacción & Protege consistencia y evita sobreventa. & Las compras del mismo producto se serializan; aumenta espera bajo contención. \\
+  API Gateway y contratos & Simplifica integración y centraliza políticas comunes. & Añade un punto crítico que requiere seguridad, monitoreo y alta disponibilidad. \\
+  Escalado horizontal & Permite adaptar capacidad a picos. & Requiere servicios sin estado local, balanceador y operación adicional; no está verificado en el prototipo. \\
+  JWT y separación de identidad & Valida solicitudes sin acceso del consumidor a la base de usuarios. & La revocación inmediata es limitada mientras el token siga vigente; se deben proteger claves compartidas. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
 
-\section{Topología de referencia}
-La topología descrita por el proyecto utiliza Vercel para servir el frontend, Render para el API Gateway y Railway para Identidad/Admin, Catálogo y Pedidos. MongoDB Atlas almacena usuarios y Aiven proporciona MySQL. Cada servicio debe tener su propio comando de inicio y sus variables correspondientes; el Gateway usa las URL HTTPS públicas de los servicios cuando no comparten una red privada.
+\section{Escenario medible: concurrencia de stock}
+\textbf{Fuente:} 50 clientes autenticados; \textbf{estímulo:} cada uno envía simultáneamente un pedido de una unidad del mismo producto, cuyo stock inicial es 20; \textbf{entorno:} prueba de carga controlada contra el servicio de Pedidos y la base relacional; \textbf{respuesta esperada:} exactamente 20 pedidos aceptados y 30 rechazados por falta de stock (HTTP 409), sin stock negativo ni pedidos parciales; \textbf{medidas:} códigos de respuesta, pedidos persistidos, stock final y duración total. Las 50 solicitudes son un parámetro de prueba propuesto, no una estimación de demanda. La prueba está pendiente.
 
-\section{Pasos de despliegue}
+\chapter{Decisiones arquitectónicas}
+
+\section{ADR-01: API Gateway y contratos REST versionados}
+\textbf{Contexto.} Los consumidores no deberían conocer la ubicación ni los detalles internos de cada servicio. \textbf{Alternativas.} Comunicación directa aplicación--servicios, o un Gateway que enrute contratos comunes. \textbf{Decisión.} Usar el API Gateway como entrada externa, con contratos REST/JSON explícitos, versionados y con errores y reglas de autorización documentados. \textbf{Consecuencias.} Reduce acoplamiento del cliente y permite políticas comunes; añade un componente crítico que debe protegerse, monitorearse y mantenerse disponible. La propuesta de pedido usa \codigo{POST /pedidos}, JWT, clave de idempotencia, HTTP 201 en éxito y HTTP 409 ante falta de stock \cite{soa}.
+
+\section{ADR-02: consistencia transaccional del pedido}
+\textbf{Contexto.} Dos compras simultáneas no deben confirmar más unidades que las disponibles. \textbf{Alternativas.} Lecturas/escrituras sin bloqueo, consistencia eventual con procesamiento asíncrono, o bloqueo pesimista dentro de una transacción. \textbf{Decisión.} Conservar \codigo{SELECT FOR UPDATE} y procesar el pedido y el descuento de stock en una transacción; ante error, ejecutar \codigo{ROLLBACK}. Usar idempotencia para que repetir la solicitud no duplique la operación. \textbf{Consecuencias.} Protege la integridad y permite responder de manera consistente; puede aumentar la latencia cuando muchas compras compiten por el mismo producto. La base relacional objetivo indicada por la propuesta es PostgreSQL; el prototipo del repositorio implementa esta responsabilidad con MySQL.
+
+\chapter{Vistas arquitectónicas}
+
+\section{Vista lógica}
+\vista{Mostrar límites de negocio e integración de la propuesta SOA.}{Desarrollo, responsables de negocio y consumidores de los servicios.}{Flechas continuas: solicitudes REST/JSON y llamadas internas. Flecha punteada: integración opcional con IA. Recuadros discontinuos: límites lógicos, no necesariamente procesos separados.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[component] (web) at (-5.4,0.3)
+    {Aplicación web\\Tienda y administración};
+  \node[component] (gateway) at (-1.6,0.3)
+    {API Gateway\\Enrutamiento y contratos versionados};
+
+  \node[component] (identity) at (2.4,2.15)
+    {Identidad y autenticación\\Usuarios, credenciales y JWT};
+  \node[component] (commerce) at (2.4,0.3)
+    {Catálogo, pedidos y stock\\Consulta y compra transaccional};
+  \node[component] (admin) at (2.4,-1.55)
+    {Administración\\Operaciones autorizadas};
+
+  \node[datastore] (mongo) at (6.6,1.85)
+    {MongoDB\\Usuarios y credenciales};
+  \node[datastore] (postgres) at (6.6,0.05)
+    {PostgreSQL\\Catálogo, stock y pedidos};
+  \node[datastore] (openai) at (6.6,-1.75)
+    {OpenAI\\Asistente opcional};
+
+  \begin{scope}[on background layer]
+    \node[boundary,fit=(web),label=above:{\small\bfseries Cliente}] {};
+    \node[boundary,fit=(gateway),label=above:{\small\bfseries Integración}] {};
+    \node[boundary,fit=(identity)(commerce)(admin),
+      label=above:{\small\bfseries Servicios de negocio}] {};
+    \node[boundary,fit=(mongo)(postgres)(openai),
+      label=above:{\small\bfseries Datos y dependencia externa}] {};
+  \end{scope}
+
+  \draw[flow] (web.east) -- node[above,font=\scriptsize]
+    {HTTPS} (gateway.west);
+  \draw[flow] (gateway.east) to[out=0,in=180] (identity.west);
+  \draw[flow] (gateway.east) -- (commerce.west);
+  \draw[flow] (gateway.east) to[out=0,in=180] (admin.west);
+  \draw[flow] (identity.east) to[out=0,in=180] (mongo.west);
+  \draw[flow] (commerce.east) to[out=0,in=180] (postgres.west);
+  \draw[optionalflow] (commerce.east) to[out=-15,in=165] (openai.west);
+  \draw[flow] (admin.north) to[out=90,in=-90] (commerce.south);
+\end{tikzpicture}
+\caption{Vista lógica de la propuesta SOA. Descripción textual: la aplicación web llega al Gateway mediante HTTPS/REST/JSON, que enruta hacia Identidad, Catálogo/Pedidos/Stock o Administración. Identidad controla usuarios en MongoDB; el servicio comercial controla sus datos relacionales en PostgreSQL; Administración invoca contratos de negocio autorizados. Catálogo puede consultar OpenAI para el asistente opcional. Los límites discontinuos separan responsabilidades y no representan una topología física.}
+\end{figure}
+
+\textbf{Correspondencia con el prototipo.} El repositorio despliega Gateway, Identidad/Admin, Catálogo y Pedidos como cuatro procesos. Es una partición de implementación: Administración comparte proceso con Identidad/Admin y Pedidos está separado de Catálogo. No cambia la agrupación conceptual de servicios presentada en esta vista.
+
+\clearpage
+\section{Vista física}
+\vista{Ubicar procesos, almacenes y dependencias del prototipo desplegable.}{Operaciones, desarrollo y responsables de despliegue.}{Las flechas identifican comunicación entre nodos; las bases se muestran bajo su responsabilidad de acceso. Producción usa HTTPS entre servicios públicos; la clave interna y JWT protegen las llamadas autorizadas.}
+
+\begin{figure}[ht]
+\centering
+\small
+\fbox{\parbox{0.78\textwidth}{\centering Frontend estático en Vercel\\Tienda y página de administración}}
+
+\vspace{0.2em}
+$\downarrow$ HTTPS
+
+\vspace{0.2em}
+\fbox{\parbox{0.78\textwidth}{\centering API Gateway en Render\\Entrada y enrutamiento}}
+
+\vspace{0.2em}
+$\downarrow$ HTTPS
+
+\vspace{0.2em}
+\fbox{\parbox{0.78\textwidth}{\centering Servicios Node.js en Railway\\Identidad/Admin \quad | \quad Catálogo \quad | \quad Pedidos}}
+
+\vspace{0.2em}
+$\downarrow$
+
+\vspace{0.2em}
+\fbox{\parbox{0.78\textwidth}{\centering MongoDB Atlas: identidad y credenciales\\Aiven MySQL: catálogo, stock y pedidos\\OpenAI API: dependencia opcional llamada desde Catálogo}}
+\caption{Vista física del despliegue de referencia documentado en el repositorio. Descripción textual: Vercel sirve el frontend; el Gateway en Render enruta hacia los servicios Node.js en Railway; Identidad/Admin usa MongoDB Atlas y Catálogo y Pedidos comparten MySQL en Aiven. Catálogo puede llamar a OpenAI.}
+\end{figure}
+
+\textbf{Diferencia con el diseño objetivo.} La propuesta SOA nombra PostgreSQL para datos comerciales y agrupa Catálogo, Pedidos y Stock en el límite lógico. El prototipo usa el motor relacional MySQL y dos procesos para esas responsabilidades. Ambos motores son relacionales, pero no son intercambiables como afirmación de implementación: el cambio a PostgreSQL y el alineamiento de procesos requieren una decisión y trabajo explícitos.
+
+\clearpage
+\section{Vista de comportamiento: confirmar pedido}
+\vista{Describir la ruta crítica y los resultados de la operación de compra.}{Desarrollo, pruebas y responsables de inventario.}{Cada fila es un mensaje sincrónico; 201 confirma la compra, 409 indica stock insuficiente. La transacción agrupa validación, persistencia y descuento; el rollback revierte el trabajo fallido.}
+
+\begin{figure}[ht]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{0.8cm}p{3.4cm}p{3.4cm}X}
+\toprule
+Paso & Origen & Destino & Mensaje o resultado \\
+\midrule
+1 & Cliente web & API Gateway & \codigo{POST /api/v1/pedidos}, JWT y clave de idempotencia. \\
+2 & Gateway & Servicio de Pedidos & Reenvía la solicitud al contrato publicado. \\
+3 & Pedidos & Base relacional & Inicia transacción y bloquea la fila de stock con \codigo{SELECT FOR UPDATE}. \\
+4a & Pedidos & Cliente vía Gateway & Si hay unidades: crea pedido, guarda snapshots, descuenta stock, confirma transacción; HTTP 201. \\
+4b & Pedidos & Cliente vía Gateway & Si falta stock: rollback y HTTP 409; no se crea pedido parcial. \\
+5 & Cliente web & Cliente web & Muestra confirmación o error; conserva la clave en un reintento de la misma solicitud. \\
+\bottomrule
+\end{tabularx}
+\caption{Vista de comportamiento de la confirmación de un pedido. Descripción textual: el cliente autenticado solicita una compra al Gateway; Pedidos bloquea y verifica existencias, y confirma pedido más descuento atómicamente o revierte la operación.}
+\end{figure}
+
+\chapter{Realización, validación y uso de IA}
+
+\section{Estado del prototipo y límites}
+El código inspeccionado implementa cuatro procesos Node.js; Identidad/Admin usa MongoDB y Catálogo y Pedidos comparten MySQL. Pedidos usa \codigo{SELECT FOR UPDATE}, transacciones e idempotencia, responde HTTP 201 al confirmar y aplica un Circuit Breaker en memoria del proceso: tras cinco fallos consecutivos, abre durante diez segundos. Esta realización respalda parte del diseño, pero no demuestra la topología lógica agrupada ni el uso de PostgreSQL del documento SOA. El Circuit Breaker no comparte estado entre réplicas y su comportamiento debe probarse.
+
+La fuente SOA deja pendientes las pruebas de concurrencia, idempotencia, disponibilidad y carga. También deben verificarse resiliencia del Gateway, el Circuit Breaker, escalado horizontal, compatibilidad de contratos y recuperación ante fallas. No se presentan resultados de pruebas que no se hayan ejecutado.
+
+\section{Plan de verificación}
 \begin{enumerate}
-  \item Publicar el frontend estático y configurar su origen de Gateway en \codigo{config.js} cuando se cambie el dominio esperado.
-  \item Desplegar Identidad/Admin, Catálogo y Pedidos con sus comandos \codigo{npm run identity}, \codigo{npm run catalog} y \codigo{npm run orders}.
-  \item Configurar secretos, URI de MongoDB, credenciales MySQL y certificado CA requerido para TLS.
-  \item Desplegar el Gateway con \codigo{npm run gateway}; configurar las URL HTTPS de los tres servicios y el origen CORS exacto del frontend.
-  \item Añadir \codigo{OPENAI_API_KEY} como variable privada de Catálogo solo si se habilita el asistente.
-  \item Revisar \codigo{/health} de cada servicio y probar registro, autenticación, catálogo y una compra controlada antes de anunciar el despliegue.
+  \item Ejecutar el escenario concurrente definido y comprobar cantidades, stock final, ausencia de pedidos parciales y tiempos observados.
+  \item Repetir una solicitud con la misma clave de idempotencia y verificar que no cree un segundo pedido; probar también la reutilización con contenido distinto.
+  \item Interrumpir dependencias de forma controlada y comprobar errores, recuperación y comportamiento del Gateway.
+  \item Medir carga y disponibilidad antes de fijar umbrales de aceptación para latencia, recuperación y escalado.
 \end{enumerate}
 
-\section{Seguridad de despliegue}
-No incluir \codigo{.env}, claves, contraseñas, URI completas, certificados privados ni claves de OpenAI en el repositorio o frontend. En producción, utilizar HTTPS, secretos aleatorios y únicos, validar el certificado de MySQL y limitar el acceso de red a bases y servicios. Las llamadas entre plataformas deben usar las URL públicas HTTPS configuradas; \codigo{localhost} solo es válido dentro del mismo entorno local o contenedor.
-
-\chapter{Seguridad, privacidad y límites}
-
-\section{Autenticación y autorización}
-Identidad/Admin genera JWT con algoritmo HMAC-SHA256 y expiración de cuatro horas. Las APIs protegidas esperan el encabezado Bearer. Pedidos autoriza operaciones de cliente; las funciones administrativas comprueban el rol de administrador. Las contraseñas se derivan con \codigo{scrypt}, sal aleatoria y comparación de tiempo constante. Estas implementaciones deben revisarse ante cambios en los requisitos de seguridad; JWT es un formato de token definido por RFC 7519 \cite{rfc7519}.
-
-\section{Controles observables}
-\begin{itemize}
-  \item El Gateway limita solicitudes generales por dirección reportada y restringe CORS mediante \codigo{ALLOWED_ORIGIN}.
-  \item El asistente aplica un límite de diez solicitudes por minuto y una espera máxima de veinte segundos al proveedor.
-  \item Catálogo y Pedidos validan llamadas internas mediante \codigo{INTERNAL_SERVICE_KEY}.
-  \item Los servicios usan errores HTTP explícitos y registros estructurados; los cuerpos de error no deben incluir secretos.
-  \item La comunicación de producción con MySQL requiere TLS con validación del certificado.
-\end{itemize}
-Los límites de solicitudes se almacenan en memoria del proceso; no se comparten entre réplicas y se reinician al reiniciar el servicio. No equivalen a un sistema distribuido de protección contra abuso.
-
-\section{Datos enviados a OpenAI}
-La consulta escrita por el usuario, el historial reciente y una lista acotada de productos se envían a OpenAI para producir recomendaciones. La solicitud configura \codigo{store:false}, pero esto no debe interpretarse como una garantía general de retención cero por parte del proveedor. Revisar las condiciones y políticas aplicables del proveedor, y no enviar datos personales, secretos ni información de pago en el chat.
-
-\section{Referencia de buenas prácticas}
-La seguridad debe mantenerse mediante revisión de autenticación, control de acceso, validación de entradas, gestión de secretos y pruebas ante cada cambio. OWASP ASVS es una guía útil para estructurar esa verificación \cite{owasp-asvs}; esta documentación no afirma que el sistema haya completado una evaluación de conformidad.
-
-\chapter{Pruebas, operación y mantenimiento}
-
-\section{Pruebas automatizadas disponibles}
-La integración del asistente cuenta con pruebas unitarias usando el ejecutor nativo de Node.js:
-\begin{lstlisting}[style=terminal]
-cd uch-fyd-backend
-node --test services/catalog/assistant.test.js
-\end{lstlisting}
-La comprobación de base de datos se ejecuta con \codigo{npm run db:check}. No se documenta una suite automatizada de extremo a extremo para los flujos completos de navegador y bases de datos.
-
-\section{Verificación manual recomendada}
-\begin{enumerate}
-  \item Confirmar que cada servicio responde en su endpoint directo \codigo{/health}.
-  \item Revisar que el Gateway enruta las tres familias de rutas y que CORS solo permite el frontend esperado.
-  \item Crear una cuenta, comprobar que quede pendiente y activar esa cuenta desde Administración.
-  \item Verificar que la tienda no muestre productos inactivos y que la paginación y búsqueda se reinicien al cambiar filtros.
-  \item Confirmar pedidos con stock suficiente e insuficiente; comprobar que una reintento con la misma clave no duplica el pedido.
-  \item Probar acceso no autenticado, rol incorrecto, expiración del JWT y cierre de sesión desde otra pestaña.
-  \item Si OpenAI está habilitado, comprobar consulta válida, respuesta vacía, errores del proveedor y límites de frecuencia sin usar información personal.
-\end{enumerate}
-
-\section{Registro y diagnóstico}
-Los servicios escriben errores estructurados con nombre del servicio, etapa y datos de solicitud no sensibles. Ante un fallo, verificar primero la disponibilidad del servicio dependiente, la conectividad y las variables de entorno sin mostrar sus valores. No registrar contraseñas, tokens, claves, direcciones privadas completas ni cuerpos sensibles.
-
-\section{Mantenimiento}
-\begin{itemize}
-  \item Mantener un respaldo recuperable de MongoDB y MySQL antes de desplegar cambios de esquema.
-  \item Revisar los cambios de tablas ejecutados durante el arranque; para migraciones complejas, preferir una secuencia versionada y reversible.
-  \item Mantener los límites de búsqueda, paginación y tamaño de carga compatibles entre frontend y backend.
-  \item Revisar periódicamente versiones de Node.js y dependencias, TLS, secretos y permisos de las cuentas de base de datos.
-  \item Actualizar esta guía cuando cambien las rutas públicas, responsables de servicio, variables obligatorias o topología de despliegue.
-\end{itemize}
-
-\chapter{Mapa del código}
-\begin{longtable}{p{6.2cm}p{8.4cm}}
-  \toprule
-  Ruta & Contenido \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Ruta & Contenido \\
-  \midrule
-  \endhead
-  \codigo{uch-fyd-frontend/index.html} & Tienda, autenticación, carrito, compra y widget del asistente. \\
-  \codigo{uch-fyd-frontend/admin.html} & Página estática independiente de administración. \\
-  \codigo{uch-fyd-frontend/app.js}, \codigo{admin.js} & Lógica de tienda y panel administrativo. \\
-  \codigo{uch-fyd-frontend/config.js}, \codigo{api-client.js} & Origen del Gateway, rutas y solicitudes compartidas. \\
-  \codigo{uch-fyd-frontend/styles.css}, \codigo{responsive.css} & Estilos y adaptación a tamaños de pantalla. \\
-  \codigo{uch-fyd-backend/services/gateway/server.js} & Enrutamiento y controles de entrada. \\
-  \codigo{uch-fyd-backend/services/identity-admin/server.js} & Registro, login, perfiles y administración. \\
-  \codigo{uch-fyd-backend/services/catalog/server.js}, \codigo{assistant.js} & Catálogo y asistente de compras. \\
-  \codigo{uch-fyd-backend/services/orders/server.js} & Validación y persistencia transaccional de pedidos. \\
-  \codigo{uch-fyd-backend/lib/} & Adaptadores SQL, seguridad, HTTP y diagnósticos compartidos. \\
-  \codigo{uch-fyd-backend/scripts/} & Inicio local, carga de entorno y comprobación de conexión. \\
-  \bottomrule
-\end{longtable}
+\section{Anexo: uso de inteligencia artificial}
+Se utilizó un asistente de IA integrado en Copilot para sintetizar el material proporcionado, redactar y revisar esta estructura. Las consultas relevantes pidieron usar la presentación SOA más reciente como fuente del diseño, reservar los documentos anteriores para contexto y cumplir los entregables y la extensión de TP1. Se incorporaron una síntesis condensada, tablas de requisitos y trazabilidad, dos decisiones y tres vistas. La información arquitectónica se contrastó con la presentación vigente y la implementación se cotejó con los archivos del repositorio; se distinguieron propuestas y hechos observables y se compiló el PDF para comprobar su extensión. El equipo conserva la responsabilidad de revisar el contenido, corregir cualquier diferencia y poder justificar cada decisión. No se incluyeron credenciales ni datos personales de clientes.
 
 \begin{thebibliography}{9}
-\bibitem{ieee29148}
-IEEE, \emph{ISO/IEC/IEEE 29148:2018 -- Systems and software engineering: Life cycle processes -- Requirements engineering}, 2018. Disponible en: \url{https://standards.ieee.org/standard/29148-2018.html}.
+\bibitem{soa}
+Grupo 5, \emph{Diseño de arquitectura SOA}, presentación suministrada para el caso UCH-FyD, s.f. Fuente de la propuesta arquitectónica vigente.
 
-\bibitem{ieee1016}
-IEEE, \emph{IEEE 1016-2009 -- Systems Design: Software Design Descriptions}, 2009. Disponible en: \url{https://standards.ieee.org/standard/1016-2009.html}.
+\bibitem{tp1}
+Equipo docente, \emph{U1: TP1 -- Documento de Arquitectura del caso UCH-FyD}, consigna de Arquitectura en Sistemas, s.f. Fuente del caso, restricciones y entregables.
 
-\bibitem{c4}
-Simon Brown, \emph{The C4 model for visualising software architecture}. Disponible en: \url{https://c4model.com/}.
+\bibitem{ieee42010}
+ISO/IEC/IEEE, \emph{42010:2022 -- Software, systems and enterprise -- Architecture description}, 2022.
 
-\bibitem{rfc7519}
-M. Jones, J. Bradley y N. Sakimura, \emph{JSON Web Token (JWT)}, RFC 7519, 2015. Disponible en: \url{https://www.rfc-editor.org/rfc/rfc7519}.
-
-\bibitem{rfc9110}
-R. Fielding, M. Nottingham y J. Reschke, \emph{HTTP Semantics}, RFC 9110, 2022. Disponible en: \url{https://www.rfc-editor.org/rfc/rfc9110}.
-
-\bibitem{owasp-asvs}
-OWASP Foundation, \emph{Application Security Verification Standard}. Disponible en: \url{https://owasp.org/www-project-application-security-verification-standard/}.
 \end{thebibliography}
 
 \end{document}

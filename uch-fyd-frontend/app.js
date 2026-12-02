@@ -26,7 +26,6 @@ const state = {
   token: localStorage.getItem("uchfyd-token"), orderKey: localStorage.getItem("uchfyd-order-key"),
   demoAccounts: JSON.parse(localStorage.getItem("uchfyd-demo-accounts") || "[]"),
   demoCategories: JSON.parse(localStorage.getItem("uchfyd-demo-categories") || "[]"),
-  wishlist: new Set(JSON.parse(localStorage.getItem("uchfyd-wishlist") || "[]")),
   assistantHistory: []
 };
 
@@ -147,7 +146,6 @@ function renderProducts() {
   $("#product-grid").innerHTML = pageProducts.map((p, i) => `
     <article class="product-card" data-product="${safe(p.id)}">
       <div class="product-image tone-${(firstProduct + i) % 6 + 1}">
-        <button class="wishlist ${state.wishlist.has(p.id) ? "saved" : ""}" data-wish="${safe(p.id)}" aria-label="${state.wishlist.has(p.id) ? "Quitar de" : "Agregar a"} favoritos">${state.wishlist.has(p.id) ? "♥" : "♡"}</button>
         ${productImage(p, "product-art")}
       </div>
       <div class="product-info">
@@ -402,7 +400,6 @@ function bindEvents() {
     const add = e.target.closest("[data-add]"); if (add) { const p = state.products.find(item => String(item.id) === add.dataset.add); if (p) { const line = state.cart.find(item => String(item.id) === String(p.id)); if (line) line.quantity = Math.min(p.stock, line.quantity + 1); else state.cart.push({ id: p.id, quantity: 1 }); persist(); renderCart(); toast(`${p.name} se agregó a tu pedido.`); } }
     const qty = e.target.closest("[data-qty]"); if (qty) { const line = state.cart.find(item => String(item.id) === qty.dataset.qty); const p = state.products.find(item => String(item.id) === qty.dataset.qty); if (line) { line.quantity += Number(qty.dataset.delta); if (line.quantity <= 0) state.cart = state.cart.filter(item => item !== line); else if (p) line.quantity = Math.min(p.stock, line.quantity); persist(); renderCart(); } }
     const remove = e.target.closest("[data-remove]"); if (remove) { state.cart = state.cart.filter(item => String(item.id) !== remove.dataset.remove); persist(); renderCart(); }
-    const wish = e.target.closest("[data-wish]"); if (wish) { state.wishlist.has(wish.dataset.wish) ? state.wishlist.delete(wish.dataset.wish) : state.wishlist.add(wish.dataset.wish); localStorage.setItem("uchfyd-wishlist", JSON.stringify([...state.wishlist])); renderProducts(); }
     const chip = e.target.closest("[data-clear]"); if (chip) { if (chip.dataset.clear === "category") state.category = "Todos"; if (chip.dataset.clear === "query") { state.query = ""; $("#search").value = ""; } if (chip.dataset.clear === "stock") { state.inStock = false; $("#in-stock").checked = false; } state.productPage = 1; renderProducts(); }
     const authTab = e.target.closest("[data-auth-mode]"); if (authTab) { state.authMode = authTab.dataset.authMode; renderAuthMode(); }
   });

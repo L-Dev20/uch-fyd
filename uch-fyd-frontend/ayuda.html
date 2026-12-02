@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffe600" />
+  <meta name="description" content="Contactá al equipo de soporte de UCH-FyD por consultas sobre tus pedidos." />
+  <title>UCH-FyD · Ayuda y soporte</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./responsive.css" />
+  <link rel="stylesheet" href="./ayuda.css" />
+</head>
+<body class="support-page">
+  <div class="utility-bar">
+    <div class="shell utility-inner">
+      <span>Envíos a todo el país</span>
+      <span>Centro de ayuda</span>
+    </div>
+  </div>
+
+  <header class="site-header support-header">
+    <div class="shell header-main">
+      <a class="brand" href="./index.html" aria-label="UCH-FyD, volver a la tienda">
+        <img class="brand-logo" src="./logo.png" alt="" />
+      </a>
+      <span class="support-header-title">Ayuda y soporte</span>
+      <a class="support-store-link" href="./index.html">Volver a la tienda</a>
+    </div>
+  </header>
+
+  <main class="shell support-main">
+    <nav class="support-breadcrumb" aria-label="Ruta de navegación">
+      <a href="./index.html">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Ayuda</span>
+    </nav>
+
+    <div class="support-heading">
+      <span class="section-kicker">ESTAMOS PARA AYUDARTE</span>
+      <h1>Contactar a soporte</h1>
+      <p>Completá tus datos y contanos qué pasó con tu compra.</p>
+    </div>
+
+    <div class="support-layout">
+      <section class="support-card" aria-labelledby="support-form-title">
+        <div class="support-card-heading">
+          <div>
+            <h2 id="support-form-title">Prepará tu consulta</h2>
+            <p>Compartí la información necesaria para que podamos ayudarte.</p>
+          </div>
+        </div>
+
+        <form id="support-form" class="support-form">
+          <label class="support-field" for="support-email">
+            Correo electrónico
+            <input id="support-email" name="email" type="email" autocomplete="email" placeholder="tunombre@correo.com" required />
+          </label>
+
+          <label class="support-field" for="support-reason">
+            ¿Con qué necesitás ayuda?
+            <select id="support-reason" name="reason" required>
+              <option value="">Seleccioná un motivo</option>
+              <option value="refund">Quiero solicitar un reembolso</option>
+              <option value="not_received">Mi pedido nunca llegó</option>
+              <option value="other">Otra consulta</option>
+            </select>
+          </label>
+
+          <div id="support-order-fields" class="support-order-fields" hidden>
+            <label class="support-field" for="support-order-id">
+              ID del pedido
+              <input id="support-order-id" name="orderId" autocomplete="off" placeholder="Ej.: 8f12… o el número de pedido" />
+            </label>
+            <label class="support-field" for="support-product">
+              Producto que pediste
+              <input id="support-product" name="product" autocomplete="off" placeholder="Nombre del producto" />
+            </label>
+          </div>
+
+          <label class="support-field" for="support-message">
+            Detalles de tu consulta
+            <textarea id="support-message" name="message" rows="5" maxlength="1200" placeholder="Contanos brevemente qué ocurrió y qué necesitás." required></textarea>
+          </label>
+
+          <p class="support-privacy-note">No incluyas contraseñas ni datos de tarjetas.</p>
+          <button class="support-submit" type="submit">Enviar consulta <span aria-hidden="true">→</span></button>
+        </form>
+
+        <p id="support-status" class="support-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
+      </section>
+
+      <aside class="support-sidebar">
+        <details class="support-guide">
+          <summary>¿Qué información incluyo para pedir ayuda con un pedido?</summary>
+          <div class="support-guide-content">
+            <section>
+              <h3>Para pedir un reembolso</h3>
+              <p>Indicá el ID del pedido, el producto que pediste y el motivo por el que solicitás el reembolso.</p>
+            </section>
+            <section>
+              <h3>Si el pedido nunca llegó</h3>
+              <p>Compartí el ID del pedido y el nombre del producto. También podés explicar cuándo esperabas recibirlo y qué pasó con el seguimiento.</p>
+            </section>
+          </div>
+        </details>
+
+        <div class="support-notice">
+          <span class="support-notice-icon" aria-hidden="true">i</span>
+          <p>Al elegir reembolso o pedido no recibido, te pediremos el ID del pedido y el producto para identificar tu compra.</p>
+        </div>
+        <a class="support-secondary-link" href="./index.html">Seguir explorando productos</a>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="./index.html" aria-label="UCH-FyD, inicio">
+        <img class="brand-logo" src="./logo.png" alt="" />
+      </a>
+      <span>Una forma simple de comprar online.</span>
+      <span>© 2026 UCH-FyD</span>
+    </div>
+  </footer>
+
+  <script src="./ayuda.js" defer></script>
+</body>
+</html>
